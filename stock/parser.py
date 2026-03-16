@@ -1,7 +1,7 @@
 """Parseo de las tablas del PDF a filas de precios."""
 
 def _clean_float(texto):
-    return float(texto.replace(",", ""))
+    return float(texto.replace(".", "").replace(",", "."))
 
 def parsear_fila(linea):
     ticker, fecha, cierre = linea.split(",")
