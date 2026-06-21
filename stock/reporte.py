@@ -5,3 +5,9 @@ def reporte_diario(precios, senales):
         "precios": precios,
         "total": len(precios),
     }
+
+
+def exportar_json(reporte, ruta):
+    import json
+    with open(ruta, "w", encoding="utf-8") as fh:
+        json.dump(reporte, fh, ensure_ascii=False, indent=2)
