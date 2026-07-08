@@ -1,0 +1,7 @@
+# Watchlist: tecnológicas de EE.UU.
+# Un ticker por línea; se ignoran líneas en blanco y comentarios.
+
+AAPL
+MSFT
+GOOG
+NVDA  # NVIDIA
