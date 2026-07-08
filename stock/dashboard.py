@@ -53,6 +53,19 @@ def _format_cell(kind, value):
     return str(value)
 
 
+def _colorize_by_sign(text, value):
+    """ Envuelve *text* en markup ``rich`` según el signo de *value*.
+
+    Verde si positivo, rojo si negativo, atenuado si cero o None. Se aplica a
+    las celdas de variación (change / chg_pct) para leer la dirección de un
+    vistazo, estilo investing.com.
+    """
+    if value is None or value == 0:
+        return f"[dim]{text}[/dim]"
+    color = "green" if value > 0 else "red"
+    return f"[{color}]{text}[/{color}]"
+
+
 def build_table(snapshots, visible_cols=None):
     """ Construye una ``rich.Table`` a partir de ``{symbol: snapshot}``.
 
@@ -68,7 +81,13 @@ def build_table(snapshots, visible_cols=None):
         table.add_column(col["label"], justify=col["justify"], no_wrap=True)
 
     for snap in snapshots.values():
-        row = [_format_cell(col_map[key]["kind"], snap.get(key)) for key in cols]
+        row = []
+        for key in cols:
+            value = snap.get(key)
+            cell = _format_cell(col_map[key]["kind"], value)
+            if key in ("change", "chg_pct") and value is not None:
+                cell = _colorize_by_sign(cell, value)
+            row.append(cell)
         table.add_row(*row)
 
     return table
