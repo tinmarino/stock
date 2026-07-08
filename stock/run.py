@@ -25,7 +25,8 @@ from textwrap import dedent
 
 from argcomplete import autocomplete
 
-from stock.dashboard import show_watchlist, MY_TICKERS, _COLUMNS as _DASH_COLUMNS
+from stock.dashboard import show_watchlist, export_csv, MY_TICKERS, _COLUMNS as _DASH_COLUMNS
+from stock.quotes import fetch_quotes
 from stock.watchlist import load_watchlist
 
 
@@ -110,7 +111,7 @@ def stock_run():
 
     # ── dashboard ───────────────────────────────────────────────────────────────
     if cmd == 'dashboard':
-        if not args.run:
+        if not args.run and not args.csv:
             msg = dedent(f"""
                 {red('Error')}: debes indicar al menos una acción con el comando {bpurple(cmd)}
                 {green('Ejemplo')}: ./stock.py {bpurple(cmd)} --{green(next(iter(d_dashboard)))}
@@ -141,6 +142,12 @@ def stock_run():
                 info(f"  Valid: {', '.join(c['key'] for c in _DASH_COLUMNS)}")
                 return
             vis_cols = parsed
+
+        if args.csv:
+            snapshots = fetch_quotes(tickers or list(MY_TICKERS))
+            rows = export_csv(snapshots, args.csv, visible_cols=vis_cols)
+            info(green(f"CSV escrito: {args.csv} ({rows} filas)"))
+            return
 
         show_watchlist(
             tickers=tickers,
@@ -222,6 +229,8 @@ def parse_argument():
                          help="Intervalo de refresco intradía en segundos (default: 10)")
     sp_dash.add_argument('--once', action='store_true', default=False,
                          help="Imprime el dashboard una sola vez y termina (no refresca)")
+    sp_dash.add_argument('--csv', default='', metavar='FILE',
+                         help="Vuelca un snapshot por ticker a FILE (CSV) y termina")
     sp_dash.add_argument('--columns', default='', metavar='COL,…',
                          help=(
                              "Claves de columna a mostrar, separadas por coma. "
