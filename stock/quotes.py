@@ -17,8 +17,47 @@ log = getLogger("stock.quotes")
 # Claves que produce cada snapshot. El dashboard mapea estas claves a columnas.
 SNAPSHOT_KEYS = (
     "symbol", "last", "prev_close", "open", "high", "low",
-    "change", "chg_pct", "volume", "pe", "time",
+    "change", "chg_pct", "volume", "pe", "close_series", "spark", "time",
 )
+
+
+# Bloques Unicode de menor a mayor altura para el sparkline.
+_SPARK_BLOCKS = "▁▂▃▄▅▆▇█"
+
+
+def sparkline(values):
+    """ Renderiza *values* (lista de floats) como sparkline Unicode.
+
+    Devuelve string vacío si hay menos de dos valores (no hay nada que
+    graficar). Cada valor se mapea a uno de los ocho bloques según su posición
+    relativa entre el mínimo y el máximo; si todos son iguales usa el bloque
+    más bajo para evitar dividir por cero.
+    """
+    if not values or len(values) < 2:
+        return ""
+    lo = min(values)
+    hi = max(values)
+    span = hi - lo
+    if span == 0:
+        return _SPARK_BLOCKS[0] * len(values)
+    last = len(_SPARK_BLOCKS) - 1
+    return "".join(_SPARK_BLOCKS[int((v - lo) / span * last)] for v in values)
+
+
+def _close_series_from_ticker(ticker):
+    """ Extrae la serie intradía de cierres (5m del último día) como floats.
+
+    Lee ``ticker.history(period="1d", interval="5m")`` y devuelve la columna
+    ``Close`` como lista de floats. Ante cualquier fallo (red, sin datos,
+    formato inesperado) devuelve lista vacía; el sparkline es opcional.
+    """
+    try:
+        history = ticker.history(period="1d", interval="5m")
+        closes = history["Close"].dropna().tolist()
+        return [float(v) for v in closes]
+    except Exception as exc:  # pylint: disable=broad-except
+        log.debug("history() falló: %s", exc)
+        return []
 
 
 def _safe_float(value):
@@ -75,18 +114,22 @@ def _snapshot_from_ticker(symbol, ticker):
         # .info puede fallar (rate-limit, símbolo raro); el P/E es opcional.
         log.debug("info() falló para %s: %s", symbol, exc)
 
+    close_series = _close_series_from_ticker(ticker)
+
     return {
-        "symbol":     symbol,
-        "last":       last,
-        "prev_close": prev_close,
-        "open":       open_,
-        "high":       high,
-        "low":        low,
-        "change":     change,
-        "chg_pct":    chg_pct,
-        "volume":     volume,
-        "pe":         pe,
-        "time":       datetime.now().strftime("%H:%M:%S"),
+        "symbol":       symbol,
+        "last":         last,
+        "prev_close":   prev_close,
+        "open":         open_,
+        "high":         high,
+        "low":          low,
+        "change":       change,
+        "chg_pct":      chg_pct,
+        "volume":       volume,
+        "pe":           pe,
+        "close_series": close_series,
+        "spark":        sparkline(close_series),
+        "time":         datetime.now().strftime("%H:%M:%S"),
     }
 
 

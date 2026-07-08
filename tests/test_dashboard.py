@@ -48,6 +48,7 @@ class BuildTableTest(TestCase):
         labels = [c.header for c in table.columns]
         self.assertIn("Symbol", labels)
         self.assertIn("Chg%", labels)
+        self.assertIn("Spark", labels)
         self.assertNotIn("Prev Close", labels)  # no visible por defecto
         self.assertEqual(len(table.columns), len(dashboard.DEFAULT_VIS_COLS))
 
