@@ -26,6 +26,7 @@ from textwrap import dedent
 from argcomplete import autocomplete
 
 from stock.dashboard import show_watchlist, MY_TICKERS, _COLUMNS as _DASH_COLUMNS
+from stock.watchlist import load_watchlist
 
 
 # ── Colours ────────────────────────────────────────────────────────────────────
@@ -118,7 +119,14 @@ def stock_run():
             parser.parse_args([cmd, '--help'])
             return
 
-        if args.ticker:
+        # --tf (watchlist file) tiene precedencia sobre --ticker.
+        if args.tf:
+            try:
+                tickers = load_watchlist(args.tf)
+            except FileNotFoundError as exc:
+                info(red(f"Error: {exc}"))
+                return
+        elif args.ticker:
             tickers = [t.strip().upper() for t in args.ticker.split(",") if t.strip()]
         else:
             tickers = None
@@ -208,6 +216,8 @@ def parse_argument():
                          help=d_dashboard['run'])
     sp_dash.add_argument('--ticker', default='', metavar='TICKER[,TICKER,…]',
                          help=f"Símbolos separados por coma (default: {','.join(MY_TICKERS[:3])}…)")
+    sp_dash.add_argument('--tf', default='', metavar='NAME',
+                         help="Carga tickers desde watchlist/<NAME>.txt (precede a --ticker)")
     sp_dash.add_argument('--refresh', type=int, default=10, metavar='SECONDS',
                          help="Intervalo de refresco intradía en segundos (default: 10)")
     sp_dash.add_argument('--once', action='store_true', default=False,
