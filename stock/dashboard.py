@@ -5,6 +5,7 @@ como una tabla estilo investing.com. Sin base de datos ni HTTP directo: la
 única fuente de datos es yfinance a través de ``fetch_quotes``.
 """
 
+from csv import writer as csv_writer
 from time import sleep
 
 from rich.console import Console
@@ -72,6 +73,26 @@ def build_table(snapshots, visible_cols=None):
         table.add_row(*row)
 
     return table
+
+
+def export_csv(snapshots, path, visible_cols=None):
+    """ Escribe ``{symbol: snapshot}`` a *path* como CSV y retorna las filas escritas.
+
+    A diferencia de :func:`build_table`, vuelca los valores crudos (sin formatear)
+    de cada snapshot: una cabecera con las claves de columna visibles y una fila
+    por snapshot. Un campo ausente (None) queda en blanco.
+    """
+    cols = visible_cols or DEFAULT_VIS_COLS
+
+    rows = 0
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv_writer(handle)
+        writer.writerow(cols)
+        for snap in snapshots.values():
+            writer.writerow(["" if snap.get(key) is None else snap.get(key) for key in cols])
+            rows += 1
+
+    return rows
 
 
 def show_watchlist(tickers=None, fetch_interval=10, visible_cols=None, once=False):
