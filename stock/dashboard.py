@@ -32,6 +32,7 @@ _COLUMNS = [
     {"key": "prev_close", "label": "Prev Close", "justify": "right", "vis": False, "kind": "price"},
     {"key": "volume",     "label": "Volume",     "justify": "right", "vis": True,  "kind": "int"},
     {"key": "pe",         "label": "P/E",        "justify": "right", "vis": True,  "kind": "price"},
+    {"key": "spark",      "label": "Spark",      "justify": "left",  "vis": True,  "kind": "text"},
     {"key": "time",       "label": "Time",       "justify": "right", "vis": True,  "kind": "text"},
 ]
 

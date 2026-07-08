@@ -26,6 +26,40 @@ class SafeFloatTest(TestCase):
         self.assertIsNone(quotes._safe_float(float("nan")))
 
 
+class SparklineTest(TestCase):
+
+    def test_vacio_o_un_elemento_da_string_vacio(self):
+        self.assertEqual(quotes.sparkline([]), "")
+        self.assertEqual(quotes.sparkline([5.0]), "")
+
+    def test_monotona_creciente_usa_bloques_bajo_a_alto(self):
+        spark = quotes.sparkline([1.0, 2.0, 3.0, 4.0])
+        self.assertEqual(len(spark), 4)
+        self.assertEqual(spark[0], "▁")   # mínimo -> bloque más bajo
+        self.assertEqual(spark[-1], "█")  # máximo -> bloque más alto
+
+    def test_todos_iguales_es_valido(self):
+        spark = quotes.sparkline([7.0, 7.0, 7.0])
+        self.assertEqual(spark, "▁▁▁")
+
+
+class CloseSeriesTest(TestCase):
+
+    def test_extrae_close_como_floats(self):
+        history = MagicMock()
+        close = MagicMock()
+        close.dropna.return_value.tolist.return_value = [1.0, 2.0, 3.0]
+        history.__getitem__.return_value = close
+        ticker = MagicMock()
+        ticker.history.return_value = history
+        self.assertEqual(quotes._close_series_from_ticker(ticker), [1.0, 2.0, 3.0])
+
+    def test_fallo_da_lista_vacia(self):
+        ticker = MagicMock()
+        ticker.history.side_effect = RuntimeError("sin datos")
+        self.assertEqual(quotes._close_series_from_ticker(ticker), [])
+
+
 class FetchQuotesTest(TestCase):
 
     def test_snapshot_completo_y_derivados(self):
