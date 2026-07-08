@@ -1,0 +1,2 @@
+La flag es: flag-15-hash- seguido de los primeros 8 caracteres
+del SHA-1 de este archivo (usa git hash-object).
