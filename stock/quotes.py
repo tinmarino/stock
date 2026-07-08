@@ -2,13 +2,14 @@
 
 Este módulo es la única puerta de datos del dashboard: toma una lista de
 símbolos y devuelve un *snapshot* por ticker usando exclusivamente la librería
-``yfinance``. El import de ``yfinance`` es perezoso (dentro de la función) para
-que los unit tests puedan parchear ``stock.quotes.yfinance`` sin instalar ni
-golpear la red.
+``yfinance``. ``yfinance`` se importa a nivel de módulo para que los unit tests
+puedan parchear ``stock.quotes.yfinance`` sin golpear la red.
 """
 
 from datetime import datetime
 from logging import getLogger
+
+import yfinance
 
 log = getLogger("stock.quotes")
 
@@ -96,8 +97,6 @@ def fetch_quotes(tickers):
     (todos los demás campos None) para que el dashboard pueda mostrar la fila
     igual en vez de reventar toda la tabla.
     """
-    import yfinance  # pylint: disable=import-outside-toplevel
-
     snapshots = {}
     for symbol in tickers:
         try:
