@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# post-commit — Ejercicio 21: commitea ENTREGA.md para obtener la flag.
+if git diff-tree --no-commit-id --name-only -r HEAD | grep -q "^ENTREGA.md$"; then
+    echo ""
+    echo "  ╔══════════════════════════════════════════════╗"
+    echo "  ║  flag-21-hook-commit                         ║"
+    echo "  ╚══════════════════════════════════════════════╝"
+    echo ""
+fi

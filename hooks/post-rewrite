@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# post-rewrite — Ejercicio 22: rebase interactivo para obtener la flag.
+CAUSE="${1:-unknown}"
+if [[ "$CAUSE" == "rebase" ]]; then
+    echo ""
+    echo "  ╔══════════════════════════════════════════════╗"
+    echo "  ║  flag-22-hook-rebase                         ║"
+    echo "  ╚══════════════════════════════════════════════╝"
+    echo ""
+fi
