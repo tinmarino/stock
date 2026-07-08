@@ -1,2 +1,3 @@
-version = 1.0
+version = 2.0
 status = estable
+flag-05-diff-tags
