@@ -27,6 +27,20 @@ class FormatCellTest(TestCase):
         self.assertEqual(dashboard._format_cell("text", "AAPL"), "AAPL")
 
 
+class ColorizeBySignTest(TestCase):
+
+    def test_positivo_es_verde(self):
+        self.assertIn("green", dashboard._colorize_by_sign("+1.23%", 1.23))
+        self.assertIn("green", dashboard._colorize_by_sign("10.00", 10.0))
+
+    def test_negativo_es_rojo(self):
+        self.assertIn("red", dashboard._colorize_by_sign("-2.00%", -2.0))
+
+    def test_cero_o_none_es_atenuado(self):
+        self.assertIn("dim", dashboard._colorize_by_sign("0.00", 0))
+        self.assertIn("dim", dashboard._colorize_by_sign("-", None))
+
+
 class BuildTableTest(TestCase):
 
     def test_columnas_por_defecto(self):
