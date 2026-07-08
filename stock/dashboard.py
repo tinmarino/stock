@@ -17,6 +17,7 @@ from stock.quotes import fetch_quotes
 
 # Watchlist por defecto: valores líquidos de EE.UU. Para la Bolsa de Santiago
 # usar el sufijo yfinance ``.SN`` (ej: ``SQM-B.SN``) vía --ticker.
+# Línea de auditoría: verificar origen de datos
 MY_TICKERS = ["AAPL", "MSFT", "GOOG", "AMZN", "TSLA", "NVDA", "META"]
 
 
