@@ -1,11 +1,98 @@
-"""Dashboard en consola, con colores."""
+"""Dashboard de valores en terminal — render con ``rich``.
 
-VERDE = "\033[32m"; ROJO = "\033[31m"; FIN = "\033[0m"
+Toma los snapshots de :mod:`stock.quotes` (que sólo usa yfinance) y los pinta
+como una tabla estilo investing.com. Sin base de datos ni HTTP directo: la
+única fuente de datos es yfinance a través de ``fetch_quotes``.
+"""
 
-def _color(var):
-    return VERDE if var >= 0 else ROJO
+from time import sleep
 
-def render(filas):
-    for f in filas:
-        c = _color(f.get("var", 0))
-        print(f"{c}{f['ticker']:12} {f['cierre']:>12,.0f}{FIN}")
+from rich.console import Console
+from rich.table import Table
+from rich.live import Live
+
+from stock.quotes import fetch_quotes
+
+
+# Watchlist por defecto: valores líquidos de EE.UU. Para la Bolsa de Santiago
+# usar el sufijo yfinance ``.SN`` (ej: ``SQM-B.SN``) vía --ticker.
+MY_TICKERS = ["AAPL", "MSFT", "GOOG", "AMZN", "TSLA", "NVDA", "META"]
+
+
+# Definición de columnas: cada una mapea una clave de snapshot a una etiqueta,
+# alineación y formato. ``vis`` marca las visibles por defecto.
+_COLUMNS = [
+    {"key": "symbol",     "label": "Symbol",     "justify": "left",  "vis": True,  "kind": "text"},
+    {"key": "last",       "label": "Last",       "justify": "right", "vis": True,  "kind": "price"},
+    {"key": "change",     "label": "Change",     "justify": "right", "vis": True,  "kind": "price"},
+    {"key": "chg_pct",    "label": "Chg%",       "justify": "right", "vis": True,  "kind": "pct"},
+    {"key": "open",       "label": "Open",       "justify": "right", "vis": True,  "kind": "price"},
+    {"key": "high",       "label": "High",       "justify": "right", "vis": True,  "kind": "price"},
+    {"key": "low",        "label": "Low",        "justify": "right", "vis": True,  "kind": "price"},
+    {"key": "prev_close", "label": "Prev Close", "justify": "right", "vis": False, "kind": "price"},
+    {"key": "volume",     "label": "Volume",     "justify": "right", "vis": True,  "kind": "int"},
+    {"key": "pe",         "label": "P/E",        "justify": "right", "vis": True,  "kind": "price"},
+    {"key": "time",       "label": "Time",       "justify": "right", "vis": True,  "kind": "text"},
+]
+
+DEFAULT_VIS_COLS = [col["key"] for col in _COLUMNS if col["vis"]]
+
+
+def _format_cell(kind, value):
+    """ Formatea *value* según el tipo de columna (*kind*). None -> guion. """
+    if value is None:
+        return "-"
+    if kind == "text":
+        return str(value)
+    if kind == "int":
+        return f"{value:,.0f}"
+    if kind == "pct":
+        return f"{value:+.2f}%"
+    if kind == "price":
+        return f"{value:,.2f}"
+    return str(value)
+
+
+def build_table(snapshots, visible_cols=None):
+    """ Construye una ``rich.Table`` a partir de ``{symbol: snapshot}``.
+
+    Devolver la tabla (en vez de imprimirla) hace el render testeable: los unit
+    tests pueden inspeccionar columnas y número de filas sin capturar stdout.
+    """
+    cols = visible_cols or DEFAULT_VIS_COLS
+    col_map = {c["key"]: c for c in _COLUMNS}
+
+    table = Table(title="Stock Dashboard", expand=False)
+    for key in cols:
+        col = col_map[key]
+        table.add_column(col["label"], justify=col["justify"], no_wrap=True)
+
+    for snap in snapshots.values():
+        row = [_format_cell(col_map[key]["kind"], snap.get(key)) for key in cols]
+        table.add_row(*row)
+
+    return table
+
+
+def show_watchlist(tickers=None, fetch_interval=10, visible_cols=None, once=False):
+    """ Muestra el dashboard: una vez (*once*) o refrescando cada *fetch_interval* s.
+
+    Con *once* True imprime una sola tabla y retorna — modo usado por la demo y
+    por los tests. Sin él, entra en un bucle ``rich.Live`` hasta Ctrl-C.
+    """
+    tickers = tickers or list(MY_TICKERS)
+    console = Console()
+
+    if once:
+        snapshots = fetch_quotes(tickers)
+        console.print(build_table(snapshots, visible_cols))
+        return
+
+    with Live(console=console, auto_refresh=False, screen=False) as live:
+        try:
+            while True:
+                snapshots = fetch_quotes(tickers)
+                live.update(build_table(snapshots, visible_cols), refresh=True)
+                sleep(fetch_interval)
+        except KeyboardInterrupt:
+            console.print("[dim]Dashboard detenido.[/dim]")
